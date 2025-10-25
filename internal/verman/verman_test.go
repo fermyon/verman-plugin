@@ -48,9 +48,15 @@ func TestGetDesiredVersionForSet(t *testing.T) {
 				if err != nil {
 					t.Fatalf("failed to write .spin-version file: %v", err)
 				}
-				defer os.Remove(spinVersionFileName)
+				defer func() {
+					if err := os.Remove(spinVersionFileName); err != nil && !os.IsNotExist(err) {
+						t.Fatalf("failed to remove .spin-version file: %v", err)
+					}
+				}()
 			} else {
-				os.Remove(spinVersionFileName)
+				if err := os.Remove(spinVersionFileName); err != nil && !os.IsNotExist(err) {
+					t.Fatalf("failed to remove .spin-version file: %v", err)
+				}
 			}
 
 			version, err := GetDesiredVersionForSet(tt.args)
@@ -107,9 +113,15 @@ func TestGetDesiredVersionsForGet(t *testing.T) {
 				if err != nil {
 					t.Fatalf("failed to write .spin-version file: %v", err)
 				}
-				defer os.Remove(spinVersionFileName)
+				defer func() {
+					if err := os.Remove(spinVersionFileName); err != nil && !os.IsNotExist(err) {
+						t.Fatalf("failed to remove .spin-version file: %v", err)
+					}
+				}()
 			} else {
-				os.Remove(spinVersionFileName)
+				if err := os.Remove(spinVersionFileName); err != nil && !os.IsNotExist(err) {
+					t.Fatalf("failed to remove .spin-version file: %v", err)
+				}
 			}
 
 			versions, err := GetDesiredVersionsForGet(tt.args)
