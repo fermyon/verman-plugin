@@ -58,23 +58,27 @@ func loadSpinReleases() (*[]spinRelease, error) {
 	client := &http.Client{}
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("Failed to load available Spin releases")
+		return nil, fmt.Errorf("failed to load available Spin releases")
 	}
-	defer resp.Body.Close()
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
+			fmt.Printf("error closing response body: %v", err)
+		}
+	}()
 
 	// the value stored in env GH_TOKEN is a bad credential
 	if resp.StatusCode == http.StatusUnauthorized {
-		return nil, fmt.Errorf("Unauthorized: Bad credentials. Please check your GitHub token (%s).", githubTokenEnvVar)
+		return nil, fmt.Errorf("unauthorized: bad credentials. Please check your GitHub token (%s)", githubTokenEnvVar)
 	}
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, fmt.Errorf("Failed to read response body: %v", err)
+		return nil, fmt.Errorf("failed to read response body: %v", err)
 	}
 	var releases []spinRelease
 	err = json.Unmarshal(body, &releases)
 	if err != nil {
-		return nil, fmt.Errorf("Failed to unmarshal JSON: %v", err)
+		return nil, fmt.Errorf("failed to unmarshal JSON: %v", err)
 	}
 	return &releases, nil
 }

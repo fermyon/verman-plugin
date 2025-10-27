@@ -113,12 +113,16 @@ func getLatestTag() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("unable to retrieve the tag for the latest stable version of Spin: %v", err)
 	}
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
+			fmt.Printf("error closing response body: %v", err)
+		}
+	}()
 
 	jsonBytes, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
 
 	if err := json.Unmarshal(jsonBytes, &latestRelease); err != nil {
 		return "", err
@@ -133,21 +137,23 @@ func downloadSpin(versionDir, version string) error {
 	var spinOS string
 
 	// Checking for compatible architectures
-	if runtime.GOARCH == "amd64" {
+	switch runtime.GOARCH {
+	case "amd64":
 		spinArch = "amd64"
-	} else if runtime.GOARCH == "arm64" {
+	case "arm64":
 		spinArch = "aarch64"
-	} else {
+	default:
 		return fmt.Errorf("%q is not an architecture that Spin supports", runtime.GOARCH)
 	}
 
 	// Checking for compatible operating systems
-	if runtime.GOOS == "linux" {
+	switch runtime.GOOS {
+	case "linux":
 		// TODO: When would we want to download 'static-linux' vs just 'linux'?
 		spinOS = "linux"
-	} else if runtime.GOOS == "darwin" {
+	case "darwin":
 		spinOS = "macos"
-	} else {
+	default:
 		return fmt.Errorf("%q is not an OS that this Spin plugin supports", runtime.GOOS)
 	}
 
@@ -196,7 +202,11 @@ func downloadSpin(versionDir, version string) error {
 		if err != nil {
 			return err
 		}
-		defer resp.Body.Close()
+		defer func() {
+			if err := resp.Body.Close(); err != nil {
+				fmt.Printf("error closing response body: %v", err)
+			}
+		}()
 
 		if resp.StatusCode != http.StatusOK {
 			return fmt.Errorf("the version number provided is invalid: %s", version)
@@ -206,7 +216,11 @@ func downloadSpin(versionDir, version string) error {
 		if err != nil {
 			return err
 		}
-		defer out.Close()
+		defer func() {
+			if err := out.Close(); err != nil {
+				fmt.Printf("error closing file: %v", err)
+			}
+		}()
 
 		_, err = io.Copy(out, resp.Body)
 		if err != nil {
@@ -261,7 +275,9 @@ func unpackSpin(directory, tarGzFileName, version string) error {
 			if _, err := io.Copy(outFile, tarReader); err != nil {
 				return err
 			}
-			outFile.Close()
+			if err := outFile.Close(); err != nil {
+				return err
+			}
 
 			// Ensure the file has the correct permissions
 			if err := os.Chmod(header.Name, os.FileMode(header.Mode)); err != nil {
